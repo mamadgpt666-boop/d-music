@@ -1,5 +1,189 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>D MUSIC</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
-<body><header class="top"><a class="brand" href="/">D<span>MUSIC</span></a><nav><a href="/">خانه</a>{% if is_admin %}<a href="/admin">مدیریت</a><a href="/logout">خروج</a>{% else %}<a href="/login">ورود مدیریت</a>{% endif %}</nav></header>
-<main>{% with messages=get_flashed_messages(with_categories=true) %}{% for cat,msg in messages %}<div class="notice {{cat}}">{{msg}}</div>{% endfor %}{% endwith %}{% block content %}{% endblock %}</main>
-<footer> D MUSIC <small>موسیقی را با احترام به حقوق هنرمندان منتشر کنید.</small></footer></body></html>
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>D-Music | دنیای موسیقی</title>
+
+    <meta name="description" content="D-Music؛ دنیای موسیقی، آهنگ‌های جدید و دانلود موسیقی">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #080808;
+            color: #fff;
+            font-family: Tahoma, Arial, sans-serif;
+        }
+
+        .top {
+            min-height: 85px;
+            padding: 10px 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            background: #101010;
+            border-bottom: 1px solid #292929;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: white;
+            text-decoration: none;
+            font-size: 23px;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .brand img {
+            width: 58px;
+            height: 58px;
+            object-fit: contain;
+            border-radius: 50%;
+        }
+
+        .brand span {
+            color: #999;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        nav a {
+            color: #bbb;
+            text-decoration: none;
+            font-size: 14px;
+            transition: .2s;
+        }
+
+        nav a:hover {
+            color: white;
+        }
+
+        main {
+            width: 90%;
+            max-width: 1250px;
+            min-height: 75vh;
+            margin: 30px auto;
+        }
+
+        .notice {
+            padding: 13px 17px;
+            margin-bottom: 15px;
+            border: 1px solid #444;
+            border-radius: 10px;
+            background: #181818;
+            color: white;
+        }
+
+        footer {
+            padding: 30px 15px;
+            text-align: center;
+            background: #101010;
+            border-top: 1px solid #292929;
+            color: white;
+            font-weight: bold;
+        }
+
+        footer small {
+            display: block;
+            margin-top: 10px;
+            color: #888;
+            font-weight: normal;
+            font-size: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .top {
+                padding: 10px 4%;
+                flex-wrap: wrap;
+            }
+
+            .brand {
+                font-size: 19px;
+            }
+
+            .brand img {
+                width: 48px;
+                height: 48px;
+            }
+
+            nav {
+                gap: 15px;
+            }
+
+            nav a {
+                font-size: 12px;
+            }
+
+            main {
+                width: 94%;
+                margin-top: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="top">
+
+        <a class="brand" href="/">
+            <img
+                src="{{ url_for('static', filename='logo.png') }}"
+                alt="D-Music Logo"
+            >
+            <span>D-MUSIC</span>
+        </a>
+
+        <nav>
+            <a href="/">خانه</a>
+
+            {% if is_admin %}
+                <a href="/admin">مدیریت</a>
+                <a href="/logout">خروج</a>
+            {% else %}
+                <a href="/login">ورود مدیریت</a>
+            {% endif %}
+        </nav>
+
+    </header>
+
+    <main>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for cat, msg in messages %}
+                <div class="notice {{ cat }}">
+                    {{ msg }}
+                </div>
+            {% endfor %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+
+    </main>
+
+    <footer>
+        D-MUSIC
+
+        <small>
+            موسیقی را با احترام به حقوق هنرمندان منتشر کنید.
+        </small>
+    </footer>
+
+</body>
+</html>
