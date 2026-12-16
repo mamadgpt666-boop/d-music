@@ -1,11 +1,541 @@
-{% extends "base.html" %}{% block content %}
-<section class="hero"><p class="eyebrow">صدای تازه، انتخاب تو</p><h1>موسیقی، <span>بدون مرز</span></h1><p>آهنگ مورد علاقه‌ات را پیدا کن، گوش بده و متنش را بخوان.</p></section>
-<form class="filters" method="get"><input name="q" placeholder="جست‌وجوی نام آهنگ" value="{{filters.get('q','')}}">
-<input name="artist" placeholder="خواننده" value="{{filters.get('artist','')}}">
-<select name="genre"><option value="">همه ژانرها</option>{% for g in genres %}<option {% if filters.get('genre')==g %}selected{% endif %}>{{g}}</option>{% endfor %}</select>
-<select name="country"><option value="">همه کشورها</option>{% for c in countries %}<option {% if filters.get('country')==c %}selected{% endif %}>{{c}}</option>{% endfor %}</select>
-<input name="year" placeholder="سال انتشار" value="{{filters.get('year','')}}"><button>جست‌وجو</button><a class="reset" href="/">پاک‌کردن</a></form>
-<div class="section-title"><h2>آهنگ‌ها</h2><span>{{tracks|length}} نتیجه</span></div>
-<div class="grid">{% for t in tracks %}<article class="card"><a href="{{url_for('track',track_id=t.id)}}">{% if t.cover %}<img src="{{url_for('static',filename='uploads/'+t.cover)}}" alt="کاور {{t.title}}">{% else %}<div class="cover-placeholder">D</div>{% endif %}</a>
-<div class="card-body"><h3><a href="{{url_for('track',track_id=t.id)}}">{{t.title}}</a></h3><p>{{t.artist or 'هنرمند نامشخص'}}</p><div class="tags"><span>{{t.genre or 'بدون ژانر'}}</span><span>{{t.country or '—'}}</span></div>
-{% if t.audio %}<audio controls preload="none" src="{{url_for('static',filename='uploads/'+t.audio)}}"></audio><a class="download" href="{{url_for('static',filename='uploads/'+t.audio)}}" download>دانلود آهنگ</a>{% else %}<small>فایل صوتی ثبت نشده</small>{% endif %}</div></article>{% else %}<div class="empty">هنوز آهنگی ثبت نشده است.</div>{% endfor %}</div>{% endblock %}
+
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+.dm-page {
+    --bg: #080808;
+    --panel: #111111;
+    --panel2: #181818;
+    --line: #292929;
+    --white: #ffffff;
+    --muted: #999999;
+    color: var(--white);
+    direction: rtl;
+    padding: 22px 0 60px;
+}
+
+.dm-page * { box-sizing: border-box; }
+
+.dm-hero {
+    position: relative;
+    overflow: hidden;
+    min-height: 310px;
+    padding: 55px 38px;
+    border: 1px solid #303030;
+    border-radius: 25px;
+    background:
+        radial-gradient(ellipse at 15% 50%, #333333 0%, transparent 42%),
+        linear-gradient(120deg, #202020, #080808 70%);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.dm-hero::after {
+    content: "D";
+    position: absolute;
+    left: 35px;
+    top: -75px;
+    font-size: 340px;
+    line-height: 1;
+    font-weight: 900;
+    color: rgba(255,255,255,.035);
+    pointer-events: none;
+}
+
+.dm-eyebrow {
+    color: #bdbdbd;
+    font-size: 13px;
+    letter-spacing: 2px;
+    margin: 0 0 15px;
+}
+
+.dm-hero h1 {
+    font-size: clamp(38px, 7vw, 66px);
+    line-height: 1.3;
+    font-weight: 900;
+    margin: 0;
+    color: white;
+}
+
+.dm-hero h1 span {
+    color: #999;
+}
+
+.dm-hero > p:last-child {
+    color: #aaa;
+    margin: 14px 0 0;
+    font-size: 15px;
+}
+
+.dm-hero-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #ddd;
+    margin-top: 25px;
+    font-size: 12px;
+}
+
+.dm-hero-label::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 0 12px white;
+}
+
+.dm-filters {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) auto auto;
+    gap: 10px;
+    margin: 25px 0 35px;
+    padding: 17px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel);
+}
+
+.dm-filters input,
+.dm-filters select {
+    min-width: 0;
+    width: 100%;
+    height: 46px;
+    padding: 0 13px;
+    color: white;
+    background: #080808;
+    border: 1px solid #303030;
+    border-radius: 10px;
+    outline: none;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.dm-filters input:focus,
+.dm-filters select:focus {
+    border-color: #aaa;
+}
+
+.dm-filters input::placeholder {
+    color: #777;
+}
+
+.dm-filters select option {
+    background: #111;
+    color: white;
+}
+
+.dm-search-btn {
+    height: 46px;
+    padding: 0 22px;
+    border: 0;
+    border-radius: 10px;
+    color: #000;
+    background: white;
+    font-family: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.dm-search-btn:hover {
+    background: #d7d7d7;
+    transform: translateY(-2px);
+}
+
+.dm-reset {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 13px;
+    border: 1px solid #333;
+    border-radius: 10px;
+    color: #aaa;
+    text-decoration: none;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.dm-reset:hover {
+    color: white;
+    border-color: white;
+}
+
+.dm-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 35px 0 20px;
+}
+
+.dm-section-head h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 900;
+}
+
+.dm-section-head h2::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 23px;
+    margin-left: 10px;
+    vertical-align: middle;
+    border-radius: 5px;
+    background: white;
+}
+
+.dm-result-count {
+    color: #999;
+    font-size: 13px;
+    background: #171717;
+    border: 1px solid #303030;
+    border-radius: 30px;
+    padding: 7px 13px;
+}
+
+.dm-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 19px;
+}
+
+.dm-card {
+    min-width: 0;
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid #252525;
+    border-radius: 17px;
+    transition: transform .25s, border-color .25s;
+}
+
+.dm-card:hover {
+    transform: translateY(-5px);
+    border-color: #777;
+}
+
+.dm-cover-link {
+    display: block;
+    overflow: hidden;
+    position: relative;
+    background: #202020;
+    aspect-ratio: 1 / 1;
+}
+
+.dm-cover-link img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    transition: transform .4s;
+}
+
+.dm-card:hover .dm-cover-link img {
+    transform: scale(1.06);
+}
+
+.dm-placeholder {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 100px;
+    font-weight: 900;
+    background: linear-gradient(145deg, #333, #090909);
+}
+
+.dm-card-body {
+    padding: 15px;
+}
+
+.dm-card-body h3 {
+    margin: 0 0 7px;
+    font-size: 16px;
+    font-weight: 800;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dm-card-body h3 a {
+    color: white;
+    text-decoration: none;
+}
+
+.dm-card-body h3 a:hover {
+    color: #ccc;
+}
+
+.dm-artist {
+    margin: 0 0 13px;
+    color: #999;
+    font-size: 13px;
+}
+
+.dm-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.dm-tags span {
+    padding: 5px 9px;
+    border-radius: 20px;
+    color: #bbb;
+    background: #202020;
+    border: 1px solid #303030;
+    font-size: 10px;
+}
+
+.dm-audio {
+    width: 100%;
+    height: 38px;
+    display: block;
+    margin: 10px 0;
+    filter: grayscale(1);
+}
+
+.dm-download {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    min-height: 40px;
+    margin-top: 10px;
+    border-radius: 9px;
+    background: white;
+    color: black;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    transition: .2s;
+}
+
+.dm-download:hover {
+    background: #d5d5d5;
+}
+
+.dm-no-audio {
+    display: block;
+    color: #777;
+    font-size: 12px;
+    margin-top: 12px;
+}
+
+.dm-empty {
+    grid-column: 1 / -1;
+    padding: 55px 20px;
+    text-align: center;
+    border: 1px dashed #444;
+    border-radius: 17px;
+    color: #aaa;
+    background: #111;
+}
+
+@media (max-width: 1000px) {
+    .dm-filters {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .dm-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .dm-page { padding-top: 10px; }
+    .dm-hero {
+        min-height: 250px;
+        padding: 35px 22px;
+        border-radius: 18px;
+    }
+    .dm-hero::after {
+        font-size: 230px;
+        left: 5px;
+        top: -30px;
+    }
+    .dm-hero h1 { font-size: 43px; }
+    .dm-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        padding: 12px;
+        gap: 8px;
+    }
+    .dm-filters input,
+    .dm-filters select { font-size: 12px; }
+    .dm-search-btn,
+    .dm-reset { width: 100%; }
+    .dm-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 11px;
+    }
+    .dm-card { border-radius: 13px; }
+    .dm-card-body { padding: 11px; }
+    .dm-card-body h3 { font-size: 14px; }
+    .dm-section-head h2 { font-size: 20px; }
+    .dm-placeholder { font-size: 70px; }
+}
+
+@media (max-width: 360px) {
+    .dm-grid { grid-template-columns: 1fr; }
+}
+</style>
+
+<div class="dm-page">
+
+    <section class="dm-hero">
+        <p class="dm-eyebrow">D-MUSIC / MUSIC PLATFORM</p>
+
+        <h1>
+            موسیقی،
+            <span>بدون مرز</span>
+        </h1>
+
+        <p>
+            آهنگ مورد علاقه‌ات را پیدا کن، گوش بده و متنش را بخوان.
+        </p>
+
+        <div class="dm-hero-label">
+            دنیای موسیقی در یک مکان
+        </div>
+    </section>
+
+    <form class="dm-filters" method="get">
+
+        <input
+            name="q"
+            placeholder="جست‌وجوی نام آهنگ"
+            value="{{ filters.get('q','') }}"
+        >
+
+        <input
+            name="artist"
+            placeholder="نام خواننده"
+            value="{{ filters.get('artist','') }}"
+        >
+
+        <select name="genre">
+            <option value="">همه ژانرها</option>
+            {% for g in genres %}
+            <option value="{{ g }}" {% if filters.get('genre') == g %}selected{% endif %}>
+                {{ g }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <select name="country">
+            <option value="">همه کشورها</option>
+            {% for c in countries %}
+            <option value="{{ c }}" {% if filters.get('country') == c %}selected{% endif %}>
+                {{ c }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <input
+            name="year"
+            placeholder="سال انتشار"
+            value="{{ filters.get('year','') }}"
+        >
+
+        <button class="dm-search-btn" type="submit">
+            جست‌وجو
+        </button>
+
+        <a class="dm-reset" href="/">
+            پاک کردن فیلترها
+        </a>
+
+    </form>
+
+    <div class="dm-section-head">
+        <h2>جدیدترین آهنگ‌ها</h2>
+        <span class="dm-result-count">
+            {{ tracks|length }} آهنگ
+        </span>
+    </div>
+
+    <div class="dm-grid">
+
+        {% for t in tracks %}
+
+        <article class="dm-card">
+
+            <a class="dm-cover-link"
+               href="{{ url_for('track', track_id=t.id) }}">
+
+                {% if t.cover %}
+                <img
+                    src="{{ url_for('static', filename='uploads/' + t.cover) }}"
+                    alt="کاور {{ t.title }}"
+                    loading="lazy"
+                >
+                {% else %}
+                <div class="dm-placeholder">D</div>
+                {% endif %}
+
+            </a>
+
+            <div class="dm-card-body">
+
+                <h3>
+                    <a href="{{ url_for('track', track_id=t.id) }}">
+                        {{ t.title }}
+                    </a>
+                </h3>
+
+                <p class="dm-artist">
+                    {{ t.artist or 'هنرمند نامشخص' }}
+                </p>
+
+                <div class="dm-tags">
+                    <span>{{ t.genre or 'بدون ژانر' }}</span>
+                    <span>{{ t.country or 'نامشخص' }}</span>
+                    {% if t.year %}
+                    <span>{{ t.year }}</span>
+                    {% endif %}
+                </div>
+
+                {% if t.audio %}
+
+                <audio
+                    class="dm-audio"
+                    controls
+                    preload="none"
+                    src="{{ url_for('static', filename='uploads/' + t.audio) }}">
+                </audio>
+
+                <a
+                    class="dm-download"
+                    href="{{ url_for('static', filename='uploads/' + t.audio) }}"
+                    download>
+                    دانلود آهنگ
+                </a>
+
+                {% else %}
+
+                <small class="dm-no-audio">
+                    فایل صوتی ثبت نشده است
+                </small>
+
+                {% endif %}
+
+            </div>
+
+        </article>
+
+        {% else %}
+
+        <div class="dm-empty">
+            هنوز آهنگی ثبت نشده است.
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}
