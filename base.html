@@ -1,0 +1,5 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D MUSIC</title><link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><header class="top"><a class="brand" href="/">D<span>MUSIC</span></a><nav><a href="/">خانه</a>{% if is_admin %}<a href="/admin">مدیریت</a><a href="/logout">خروج</a>{% else %}<a href="/login">ورود مدیریت</a>{% endif %}</nav></header>
+<main>{% with messages=get_flashed_messages(with_categories=true) %}{% for cat,msg in messages %}<div class="notice {{cat}}">{{msg}}</div>{% endfor %}{% endwith %}{% block content %}{% endblock %}</main>
+<footer> D MUSIC <small>موسیقی را با احترام به حقوق هنرمندان منتشر کنید.</small></footer></body></html>

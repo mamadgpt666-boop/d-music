@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block content %}<a class="back" href="/">← بازگشت</a><section class="track-detail">
+<div>{% if item.cover %}<img class="detail-cover" src="{{url_for('static',filename='uploads/'+item.cover)}}" alt="کاور">{% else %}<div class="detail-cover cover-placeholder">D</div>{% endif %}</div>
+<div><p class="eyebrow">D MUSIC / TRACK</p><h1>{{item.title}}</h1><h3>{{item.artist}}</h3><div class="tags"><span>{{item.genre or 'بدون ژانر'}}</span><span>{{item.country or '—'}}</span><span>{{item.year or '—'}}</span></div>
+{% if item.audio %}<audio controls autoplay src="{{url_for('static',filename='uploads/'+item.audio)}}"></audio><a class="button" href="{{url_for('static',filename='uploads/'+item.audio)}}" download>دانلود آهنگ</a>{% else %}<p>فایل صوتی موجود نیست.</p>{% endif %}</div></section>
+<section class="lyrics"><div class="section-title"><h2>متن آهنگ</h2><a class="download" href="{{url_for('lyrics_download',track_id=item.id)}}">دانلود متن آهنگ</a></div><pre>{{item.lyrics or 'متنی برای این آهنگ ثبت نشده است.'}}</pre></section>{% endblock %}

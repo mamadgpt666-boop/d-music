@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block content %}
+<section class="hero"><p class="eyebrow">صدای تازه، انتخاب تو</p><h1>موسیقی، <span>بدون مرز</span></h1><p>آهنگ مورد علاقه‌ات را پیدا کن، گوش بده و متنش را بخوان.</p></section>
+<form class="filters" method="get"><input name="q" placeholder="جست‌وجوی نام آهنگ" value="{{filters.get('q','')}}">
+<input name="artist" placeholder="خواننده" value="{{filters.get('artist','')}}">
+<select name="genre"><option value="">همه ژانرها</option>{% for g in genres %}<option {% if filters.get('genre')==g %}selected{% endif %}>{{g}}</option>{% endfor %}</select>
+<select name="country"><option value="">همه کشورها</option>{% for c in countries %}<option {% if filters.get('country')==c %}selected{% endif %}>{{c}}</option>{% endfor %}</select>
+<input name="year" placeholder="سال انتشار" value="{{filters.get('year','')}}"><button>جست‌وجو</button><a class="reset" href="/">پاک‌کردن</a></form>
+<div class="section-title"><h2>آهنگ‌ها</h2><span>{{tracks|length}} نتیجه</span></div>
+<div class="grid">{% for t in tracks %}<article class="card"><a href="{{url_for('track',track_id=t.id)}}">{% if t.cover %}<img src="{{url_for('static',filename='uploads/'+t.cover)}}" alt="کاور {{t.title}}">{% else %}<div class="cover-placeholder">D</div>{% endif %}</a>
+<div class="card-body"><h3><a href="{{url_for('track',track_id=t.id)}}">{{t.title}}</a></h3><p>{{t.artist or 'هنرمند نامشخص'}}</p><div class="tags"><span>{{t.genre or 'بدون ژانر'}}</span><span>{{t.country or '—'}}</span></div>
+{% if t.audio %}<audio controls preload="none" src="{{url_for('static',filename='uploads/'+t.audio)}}"></audio><a class="download" href="{{url_for('static',filename='uploads/'+t.audio)}}" download>دانلود آهنگ</a>{% else %}<small>فایل صوتی ثبت نشده</small>{% endif %}</div></article>{% else %}<div class="empty">هنوز آهنگی ثبت نشده است.</div>{% endfor %}</div>{% endblock %}

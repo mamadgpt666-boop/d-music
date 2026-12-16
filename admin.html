@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block content %}
+<section class="admin-head"><div><p class="eyebrow">CONTROL CENTER</p><h1>پنل مدیریت</h1><p>افزودن و مدیریت آهنگ‌ها</p></div><a class="button" href="/">مشاهده سایت</a></section>
+<section class="box"><h2>{{'ویرایش آهنگ' if item else 'افزودن آهنگ جدید'}}</h2><form class="admin-form" method="post" action="{{url_for('save_track')}}" enctype="multipart/form-data">
+<input type="hidden" name="track_id" value="{{item.id if item else ''}}">
+<label>نام آهنگ *<input name="title" required value="{{item.title if item else ''}}"></label>
+<label>نام خواننده<input name="artist" value="{{item.artist if item else ''}}"></label>
+<label>ژانر<input name="genre" placeholder="پاپ، رپ، سنتی..." value="{{item.genre if item else ''}}"></label>
+<label>کشور<input name="country" placeholder="ایران، افغانستان..." value="{{item.country if item else ''}}"></label>
+<label>سال انتشار<input name="year" value="{{item.year if item else ''}}"></label>
+<label>فایل آهنگ<input type="file" name="audio" accept=".mp3,.wav,.ogg,.m4a,.aac,.flac"></label>
+<label>عکس کاور<input type="file" name="cover" accept=".jpg,.jpeg,.png,.webp,.gif"></label>
+<label class="wide">متن آهنگ<textarea name="lyrics" rows="8">{{item.lyrics if item else ''}}</textarea></label>
+<div class="wide form-actions"><button>ذخیره آهنگ</button>{% if item %}<a class="reset" href="/admin">لغو ویرایش</a>{% endif %}</div></form></section>
+<section class="box"><h2>آهنگ‌های ثبت‌شده</h2>{% for t in tracks %}<div class="manage-row"><div><b>{{t.title}}</b><small>{{t.artist}} · {{t.genre}} · {{t.country}}</small></div><div class="row-actions"><a href="{{url_for('edit_track',track_id=t.id)}}">ویرایش</a><form method="post" action="{{url_for('delete_track',track_id=t.id)}}" onsubmit="return confirm('این آهنگ حذف شود؟')"><button class="danger">حذف</button></form></div></div>{% else %}<p>هنوز آهنگی ثبت نشده است.</p>{% endfor %}</section>{% endblock %}
