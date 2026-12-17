@@ -12,14 +12,21 @@ from flask import (
 )
 from werkzeug.utils import secure_filename
 
-# مسیر اصلی پروژه
+# =========================
+# تنظیمات اصلی
+# =========================
+
 ROOT = Path(__file__).resolve().parent
 UPLOAD = ROOT / "static" / "uploads"
 UPLOAD.mkdir(parents=True, exist_ok=True)
 
 DB = ROOT / "music.db"
 
-# تنظیم Flask
+# رمز مدیریت
+# حتماً قبل از انتشار عمومی تغییر بده
+ADMIN_USERNAME = "admin"
+ADMIN_PASSWORD = "Dmusic@2026#Admin"
+
 app = Flask(
     __name__,
     template_folder=str(ROOT),
@@ -27,14 +34,21 @@ app = Flask(
     static_url_path="/static"
 )
 
-app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
+app.secret_key = (
+    os.environ.get("FLASK_SECRET_KEY")
+    or secrets.token_hex(32)
+)
+
 app.config["MAX_CONTENT_LENGTH"] = 80 * 1024 * 1024
 
 AUDIO_EXT = {"mp3", "wav", "ogg", "m4a", "aac", "flac"}
 IMAGE_EXT = {"jpg", "jpeg", "png", "webp", "gif"}
 
 
+# =========================
 # دیتابیس
+# =========================
+
 def db():
     con = sqlite3.connect(DB)
     con.row_factory = sqlite3.Row
@@ -59,12 +73,17 @@ def init_db():
         """)
 
 
-# امنیت پنل مدیریت
+# =========================
+# امنیت مدیریت
+# =========================
+
 def admin_required(fn):
     @wraps(fn)
     def wrapped(*args, **kwargs):
         if not session.get("admin"):
-            return redirect(url_for("login", next=request.path))
+            return redirect(
+                url_for("login", next=request.path)
+            )
         return fn(*args, **kwargs)
     return wrapped
 
@@ -81,7 +100,10 @@ def common():
     return {"is_admin": bool(session.get("admin"))}
 
 
+# =========================
 # صفحه اصلی
+# =========================
+
 @app.route("/")
 def index():
     q = request.args.get("q", "").strip()
@@ -132,7 +154,10 @@ def index():
     )
 
 
+# =========================
 # جزئیات آهنگ
+# =========================
+
 @app.route("/track/<int:track_id>")
 def track(track_id):
     with db() as con:
@@ -147,7 +172,10 @@ def track(track_id):
     return render_template("track.html", item=item)
 
 
+# =========================
 # دانلود متن آهنگ
+# =========================
+
 @app.route("/lyrics/<int:track_id>.txt")
 def lyrics_download(track_id):
     with db() as con:
@@ -174,43 +202,58 @@ def lyrics_download(track_id):
     )
 
 
+# =========================
 # ورود مدیریت
+# =========================
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        password = os.environ.get("ADMIN_PASSWORD")
 
-        if not password:
-            flash("رمز مدیریت در تنظیمات سرور تعریف نشده است.", "error")
+        username = request.form.get("username", "")
+        password = request.form.get("password", "")
 
-        elif secrets.compare_digest(
-            request.form.get("password", ""),
-            password
-        ):
+        correct_username = secrets.compare_digest(
+            username,
+            ADMIN_USERNAME
+        )
+
+        correct_password = secrets.compare_digest(
+            password,
+            ADMIN_PASSWORD
+        )
+
+        if correct_username and correct_password:
             session.clear()
-            session["admin"] = True
             session.permanent = True
+            session["admin"] = True
 
             next_url = request.args.get("next", "")
+
             if next_url.startswith("/") and not next_url.startswith("//"):
                 return redirect(next_url)
 
             return redirect(url_for("admin"))
 
-        else:
-            flash("رمز عبور نادرست است.", "error")
+        flash("نام کاربری یا رمز عبور اشتباه است.", "error")
 
     return render_template("login.html")
 
 
-# خروج
+# =========================
+# خروج مدیریت
+# =========================
+
 @app.route("/logout")
 def logout():
     session.clear()
     return redirect(url_for("index"))
 
 
+# =========================
 # پنل مدیریت
+# =========================
+
 @app.route("/admin")
 @admin_required
 def admin():
@@ -222,7 +265,10 @@ def admin():
     return render_template("admin.html", tracks=tracks)
 
 
+# =========================
 # افزودن و ویرایش آهنگ
+# =========================
+
 @app.route("/admin/save", methods=["POST"])
 @admin_required
 def save_track():
@@ -248,6 +294,7 @@ def save_track():
             + "_"
             + secure_filename(audio.filename)
         )
+
         audio.save(UPLOAD / audio_name)
 
     if cover and cover.filename:
@@ -260,6 +307,7 @@ def save_track():
             + "_"
             + secure_filename(cover.filename)
         )
+
         cover.save(UPLOAD / cover_name)
 
     track_id = request.form.get("track_id", "").strip()
@@ -303,7 +351,10 @@ def save_track():
     return redirect(url_for("admin"))
 
 
+# =========================
 # حذف آهنگ
+# =========================
+
 @app.route("/admin/delete/<int:track_id>", methods=["POST"])
 @admin_required
 def delete_track(track_id):
@@ -330,7 +381,10 @@ def delete_track(track_id):
     return redirect(url_for("admin"))
 
 
+# =========================
 # ویرایش آهنگ
+# =========================
+
 @app.route("/admin/edit/<int:track_id>")
 @admin_required
 def edit_track(track_id):
@@ -354,13 +408,19 @@ def edit_track(track_id):
     )
 
 
+# =========================
 # فایل‌های آپلودشده
+# =========================
+
 @app.route("/uploads/<path:filename>")
 def uploaded_file(filename):
     return send_from_directory(UPLOAD, filename)
 
 
+# =========================
 # شروع برنامه
+# =========================
+
 init_db()
 
 if __name__ == "__main__":
