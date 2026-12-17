@@ -1,1 +1,38 @@
-{% extends "base.html" %}{% block content %}<section class="login box"><p class="eyebrow">PRIVATE AREA</p><h1>ورود مدیر</h1><p>این بخش فقط برای مدیریت سایت است.</p><form method="post"><input type="password" name="password" placeholder="رمز مدیریت" required autofocus><button>ورود به پنل</button></form></section>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="login box">
+
+    <p class="eyebrow">PRIVATE AREA</p>
+
+    <h1>ورود مدیر D-MUSIC</h1>
+
+    <p>برای ورود به پنل مدیریت اطلاعات خود را وارد کنید.</p>
+
+    <form method="post">
+
+        <input
+            type="text"
+            name="username"
+            placeholder="نام کاربری"
+            autocomplete="username"
+            required
+        >
+
+        <input
+            type="password"
+            name="password"
+            placeholder="رمز مدیریت"
+            autocomplete="current-password"
+            required
+        >
+
+        <button type="submit">ورود به پنل مدیریت</button>
+
+    </form>
+
+</section>
+
+{% endblock %}
